@@ -103,13 +103,39 @@ const videoList = [
 setupMock({
   setup() {
     Mock.mock(new RegExp('/api/content-data'), () => {
-      const presetData = [58, 81, 53, 90, 64, 88, 49, 79];
+      const presetData = [
+        0, 43369.89, 6277.99725, 1047.06, 1487.49, 3822.6, 9521.4595,
+        236814.594, 0, 6751.2656, 4880.74, 0, 50466.63, 30102.975, 3207.66,
+        22730.62, 35305.035, 60313.98, 0, 2808.78, 1479.18, 83.1,
+      ];
+      const xData = [
+        '$ Afternoon',
+        '$ Annual Leave - Base',
+        '$ Annual Leave Loading - Base',
+        '$ Annual Leave Loading - PH',
+        '$ Annual Leave Loading - Sat',
+        '$ Annual Leave Loading - Sun',
+        '$ Night',
+        '$ ORD',
+        '$ OT - PH',
+        '$ OT 1.5 (first 2 hours)',
+        '$ OT 2.0 (after 2 hours)',
+        '$ OT SUN',
+        '$ Other Leave',
+        '$ PH',
+        '$ PHNW',
+        '$ Penalty - Broken Shift >12h Span',
+        '$ SAT',
+        '$ SUN',
+        '$ Top-up Hours (Min 2h)',
+        '$ sleepover 1.5',
+        '$ sleepover 2.0',
+        '$ sleepover 2.5',
+      ];
       const getLineData = () => {
-        const count = 8;
+        const count = 22;
         return new Array(count).fill(0).map((el, idx) => ({
-          x: dayjs()
-            .day(idx - 2)
-            .format('YYYY-MM-DD'),
+          x: xData[idx],
           y: presetData[idx],
         }));
       };

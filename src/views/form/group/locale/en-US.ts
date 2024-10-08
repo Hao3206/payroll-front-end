@@ -1,5 +1,6 @@
 export default {
-  'menu.form.group': 'Group Form',
+  'menu.form.group': 'Rule Setting',
+  'menu.form.tasklist': 'Task List',
   'groupForm.title.video': 'Video Parameters',
   'groupForm.title.audio': 'Audio Parameters',
   'groupForm.title.description': 'Enter Description',

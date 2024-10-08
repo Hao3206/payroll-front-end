@@ -21,13 +21,16 @@ axios.interceptors.request.use(
     // this example using the JWT token
     // Authorization is a custom headers key
     // please modify it according to the actual situation
-    const token = getToken();
-    if (token) {
-      if (!config.headers) {
-        config.headers = {};
-      }
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+    // const token = getToken();
+    // if (token) {
+    //   if (!config.headers) {
+    //     config.headers = {};
+    //   }
+    //   config.headers.Authorization = `Bearer ${token}`;
+    // }
+
+    config.headers = {};
+
     return config;
   },
   (error) => {
@@ -39,8 +42,10 @@ axios.interceptors.request.use(
 axios.interceptors.response.use(
   (response: AxiosResponse<HttpResponse>) => {
     const res = response.data;
+    return res;
+    // console.log(res)
     // if the custom code is not 20000, it is judged as an error.
-    if (res.code !== 20000) {
+    if (res.code !== 20000 && res.code !== 200) {
       Message.error({
         content: res.msg || 'Error',
         duration: 5 * 1000,

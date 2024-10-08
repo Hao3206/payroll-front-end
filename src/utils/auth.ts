@@ -1,7 +1,8 @@
 const TOKEN_KEY = 'token';
 
 const isLogin = () => {
-  return !!localStorage.getItem(TOKEN_KEY);
+  return true;
+  // return !!localStorage.getItem(TOKEN_KEY);
 };
 
 const getToken = () => {

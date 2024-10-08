@@ -3,22 +3,32 @@ import { AppRouteRecordRaw } from '../types';
 
 const FORM: AppRouteRecordRaw = {
   path: '/form',
-  name: 'form',
+  name: 'data process',
   component: DEFAULT_LAYOUT,
   meta: {
     locale: 'menu.form',
     icon: 'icon-settings',
-    requiresAuth: true,
+    requiresAuth: false,
     order: 3,
   },
   children: [
     {
-      path: 'step',
-      name: 'Step',
-      component: () => import('@/views/form/step/index.vue'),
+      path: 'datainit',
+      name: 'datainit',
+      component: () => import('@/views/form/datainit/index.vue'),
       meta: {
-        locale: 'menu.form.step',
-        requiresAuth: true,
+        locale: 'menu.form.datainit',
+        requiresAuth: false,
+        roles: ['admin'],
+      },
+    },
+    {
+      path: 'payrollprocess',
+      name: 'payrollprocess',
+      component: () => import('@/views/form/payrollprocess/index.vue'),
+      meta: {
+        locale: 'menu.form.payrollprocess',
+        requiresAuth: false,
         roles: ['admin'],
       },
     },
@@ -28,7 +38,27 @@ const FORM: AppRouteRecordRaw = {
       component: () => import('@/views/form/group/index.vue'),
       meta: {
         locale: 'menu.form.group',
-        requiresAuth: true,
+        requiresAuth: false,
+        roles: ['admin'],
+      },
+    },
+    {
+      path: 'taskList',
+      name: 'taskList',
+      component: () => import('@/views/form/taskList/index.vue'),
+      meta: {
+        locale: 'menu.form.tasklist',
+        requiresAuth: false,
+        roles: ['admin'],
+      },
+    },
+    {
+      path: 'scenario',
+      name: 'scenario',
+      component: () => import('@/views/form/scenario/index.vue'),
+      meta: {
+        locale: 'Scenario Setting',
+        requiresAuth: false,
         roles: ['admin'],
       },
     },

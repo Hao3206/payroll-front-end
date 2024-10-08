@@ -32,6 +32,6 @@ const router = createRouter({
   },
 });
 
-createRouteGuard(router);
+// createRouteGuard(router);
 
 export default router;

@@ -1,6 +1,10 @@
 import axios from 'axios';
 import type { RouteRecordNormalized } from 'vue-router';
 import { UserState } from '@/store/modules/user/types';
+import setupMock, {
+  successResponseWrap,
+  failResponseWrap,
+} from '@/utils/setup-mock';
 
 export interface LoginData {
   username: string;
@@ -11,7 +15,11 @@ export interface LoginRes {
   token: string;
 }
 export function login(data: LoginData) {
-  return axios.post<LoginRes>('/api/user/login', data);
+  // return axios.post<LoginRes>('/api/user/login', data);
+  window.localStorage.setItem('userRole', 'admin');
+  return successResponseWrap({
+    token: '12345',
+  });
 }
 
 export function logout() {
