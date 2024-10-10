@@ -1,6 +1,5 @@
 <template>
   <a-spin :loading="loading" style="width: 100%">
-    
     <a-card
       class="general-card"
       :header-style="{ paddingBottom: 0 }"
@@ -9,38 +8,72 @@
       }"
       :title="$t('workplace.contentData')"
     >
-    <div v-if="showSelectors" style="display: flex; justify-content: space-between; margin-bottom: 20px;">
-          <!-- <a-auto-complete
-    v-model="selectedEmployee"
-    :data="filteredOptions"
-    @search="handleSearch"
-    @select="handleSelect"
-    :style="{ width: '320px' }"
-    placeholder="Enter Employee Name"
-  /> -->
-
-  <a-select v-model="selectedEmployee" :style="{width: '320px'}" placeholder="Select Employee" @change="handleSelect" >
-          <a-option v-for="Employee in employeeOptions" :key="Employee.id">{{ Employee.id}} - {{Employee.name }}</a-option>
+      <!-- 添加 Task ID 搜索框 -->
+      <div style="margin-bottom: 20px;">
+        <a-input
+          v-model="taskIdInput"
+          placeholder="Enter Task ID"
+          @change="handleTaskIdChange" style="width: 320px;"
+        />
+      </div>
+      <div
+        v-if="showSelectors"
+        style="
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 20px;
+        "
+      >
+        <a-select
+          v-model="selectedEmployee"
+          :style="{ width: '320px' }"
+          placeholder="Select Employee"
+          @change="handleSelect"
+        >
+          <a-option v-for="Employee in employeeOptions" :key="Employee.id"
+            >{{ Employee.id }} - {{ Employee.name }}</a-option
+          >
         </a-select>
 
-      <a-select v-model="selectedPeriod" :style="{width: '320px'}" placeholder="Select Period">
-          <a-option v-for="period in periodOptions" :key="period">{{ period }}</a-option>
+        <a-select
+          v-model="selectedPeriod"
+          :style="{ width: '320px' }"
+          placeholder="Select Period"
+        >
+          <a-option v-for="period in periodOptions" :key="period">{{
+            period
+          }}</a-option>
         </a-select>
       </div>
 
-    <template #extra>
-  <a-link @click="toggleSelectors">{{ $t('workplace.viewMore') }}</a-link>
-</template>
-      <Chart height="700px" :option="chartOption" />
+      <template #extra>
+        <a-link @click="toggleSelectors">{{ $t('workplace.viewMore') }}</a-link>
+      </template>
+
+      <!-- 使用 a-row 和 a-col 分成左右两部分 -->
+      <a-row :gutter="16">
+        <!-- 左侧柱状图 -->
+        <a-col :span="12">
+          <Chart height="350px" :option="chartOption" />
+        </a-col>
+        <!-- 右侧饼状图 -->
+        <a-col :span="12">
+          <Chart height="350px" :option="pieChartOption" />
+        </a-col>
+      </a-row>
     </a-card>
   </a-spin>
 </template>
 
 <script lang="ts" setup>
-  import { ref,watch } from 'vue';
+  import { ref, watch } from 'vue';
   import { graphic } from 'echarts';
   import useLoading from '@/hooks/loading';
-  import { queryContentData, queryEmployeeData, ContentDataRecord} from '@/api/dashboard';
+  import {
+    queryContentData,
+    queryEmployeeData,
+    ContentDataRecord,
+  } from '@/api/dashboard';
   import useChartOption from '@/hooks/chart-option';
   import { ToolTipFormatterParams } from '@/types/echarts';
   import { AnyObject } from '@/types/global';
@@ -58,7 +91,6 @@
       },
     };
   }
-  
 
   const { loading, setLoading } = useLoading(true);
   const xAxis = ref<string[]>([]);
@@ -69,144 +101,24 @@
   ]);
 
   const showSelectors = ref(false);
-  
 
   const employeeOptions = ref([
-  { name: "Nate Wang", id: "123", disabled: false },
-  { name: "Dusica LAPCEVIC",id: "232" , disabled: false },
-  { name: "Hao Chen",id: "2321",  disabled: false },
-  { name: "Disabled",id: "2312" , disabled: true }
-]);
+    { name: 'Nate Wang', id: '123', disabled: false },
+    { name: 'Dusica LAPCEVIC', id: '232', disabled: false },
+    { name: 'Hao Chen', id: '2321', disabled: false },
+    { name: 'Disabled', id: '2312', disabled: true },
+  ]);
+  // 新增的输入框值
+  const taskIdInput = ref<string>('');
+  const taskId = ref<string>('539'); // 初始的 taskId 值
+  const periodOptions = ref([]);
 
-const taskId = ref('539');
-
-
-const periodOptions = ref([]);
-
-const formatDate = (date) => {
-  return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`;
-};
-
-// const generatePeriods = () => {
-//   const startDate = new Date('2023-01-01');
-//   const endDate = new Date('2024-01-01');
-
-//   for (let date = new Date(startDate); date < endDate; date.setDate(date.getDate() + 14)) {
-//     const startPeriod = new Date(date);
-//     const endPeriod = new Date(date);
-//     endPeriod.setDate(endPeriod.getDate() + 13); // 13 days later to make a 14 day period
-//     if (endPeriod > endDate) {
-//       break;
-//     }
-//     const periodString = `${formatDate(startPeriod)} - ${formatDate(endPeriod)}`;
-//     periodOptions.value.push(periodString);
-//   }
-// };
-
-// const generatePeriods = () => {
-//   for (let i = 1; i <= 30; i += 1) {
-//     periodOptions.value.push(i.toString()); // 将数字转换为字符串并添加到数组
-//   }
-// };
-
-
-
-// generatePeriods();
-
-const selectedEmployee = ref("");
-const selectedPeriod = ref('')
-
-function fetchData() {
-    setLoading(true);
-    queryEmployeeData(taskId.value).then(response => {
-      employeeOptions.value = response.data.employees.map(employee => ({
-        name: employee[0],
-        id: employee[1],
-        disabled: false
-      })
-      )
-      console.log(response.data.period_list)
-      periodOptions.value = response.data.period_list.map(period => 
-  period == null ? "N/A" : period.toString()  // 使用条件运算符检查null或undefined
-);
-      // console.log(selectedEmployee.value, taskId.value, selectedPeriod.value)
-        
-      queryContentData(selectedEmployee.value, taskId.value, selectedPeriod.value).then(data => {
-        // console.log("data",data.data.results)
-        xAxis.value = data.data.results.map(el => el.x);
-        chartsData.value = data.data.results.map(el => el.y);
-        setLoading(false);
-      }).catch(error => {
-        console.error('Failed to fetch content data:', error);
-        setLoading(false);
-      });
-    }).catch(error => {
-      console.error('Failed to fetch employee data:', error);
-      setLoading(false);
-    });
-  }
-
-function handlePeriodChange(){
-  console.log("period change",selectedPeriod)
-  fetchData()
-}
-
-watch(selectedPeriod, (newPeriod, oldPeriod) => {
-  if (newPeriod !== oldPeriod) {
-    handlePeriodChange();
-  }
-});
-
-
-const filteredOptions = ref([]);
-function handleSelect()
-{
-    if (!selectedPeriod.value && periodOptions.value.length > 0 )  {
-    [selectedPeriod.value] = periodOptions.value;
-}
-
-  fetchData()
-  console.log("handleselect")
-}
-
-function handleSearch(query) {
-  console.log(query);
-  if (query) {
-    filteredOptions.value = employeeOptions.value
-      .filter(option => option.name.toLowerCase().includes(query.toLowerCase()))
-      .map(option => ({ value: option.name }));  // 确保每个选项都有 value 属性
-  } else {
-    filteredOptions.value = [];
-  }
-}
-
-// function fetchEmployeeOptions(taskId2) {
-//   setLoading(true);
-//   queryEmployeeData(taskId2)
-//     .then(response => {
-//       // Use object destructuring
-//       const { employees } = response.data;
-//       console.log(employees)
-//       // Adjusted for property shorthand and formatting
-//       employeeOptions.value = employees.map((name) => ({
-//         name, // property shorthand
-//         disabled: false // default all employees are not disabled
-//       }));
-//       setLoading(false);
-//     })
-//     .catch(error => {
-//       console.error('Failed to fetch employee data:', error);
-//       setLoading(false);
-//     });
-// }
-
-
-
-  function toggleSelectors() {
-  showSelectors.value = !showSelectors.value;
-  }
-
-
+  const formatDate = (date) => {
+    return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`;
+  };
+  const selectedEmployee = ref('');
+  const selectedPeriod = ref('');
+  // 柱状图配置
   const { chartOption } = useChartOption(() => {
     return {
       grid: {
@@ -260,7 +172,7 @@ function handleSearch(query) {
         axisLabel: {
           formatter(value: any, idx: number) {
             if (idx === 0) return value;
-            return `${value/1000}k`;
+            return `${value / 1000}k`;
           },
         },
         splitLine: {
@@ -277,8 +189,8 @@ function handleSearch(query) {
           const [firstElement] = params as ToolTipFormatterParams[];
           return `<div>
             <p class="tooltip-title">${firstElement.axisValueLabel}</p>
-            <div class="content-panel"><span>amount</span><span class="tooltip-value">${(
-              Number(firstElement.value) 
+            <div class="content-panel"><span>amount</span><span class="tooltip-value">${Number(
+              firstElement.value
             ).toLocaleString()}</span></div>
           </div>`;
         },
@@ -293,34 +205,146 @@ function handleSearch(query) {
           type: 'bar', // 将类型修改为 'bar' 以显示柱状图
           barWidth: '60%', // 设置柱子的宽度
           itemStyle: {
-               color: '#4080FF', // 设置柱子的颜色为淡蓝色
+            color: '#4080FF', // 设置柱子的颜色为淡蓝色
 
-          //   color: new graphic.LinearGradient(0, 0, 1, 0, [
-          //     {
-          //       offset: 0,
-          //       color: 'rgba(30, 231, 255, 1)',
-          //     },
-          //     {
-          //       offset: 0.5,
-          //       color: 'rgba(36, 154, 255, 1)',
-          //     },
-          //     {
-          //       offset: 1,
-          //       color: 'rgba(111, 66, 251, 1)',
-          //     },
-          //   ]),
-          // },
-          }
+            //   color: new graphic.LinearGradient(0, 0, 1, 0, [
+            //     {
+            //       offset: 0,
+            //       color: 'rgba(30, 231, 255, 1)',
+            //     },
+            //     {
+            //       offset: 0.5,
+            //       color: 'rgba(36, 154, 255, 1)',
+            //     },
+            //     {
+            //       offset: 1,
+            //       color: 'rgba(111, 66, 251, 1)',
+            //     },
+            //   ]),
+            // },
+          },
         },
       ],
     };
   });
-  
-  
-  
+  // 饼状图配置
+  const pieChartOption = ref({
+    tooltip: {
+      trigger: 'item',
+      formatter: '{a} <br/>{b} : {c} ({d}%)',
+     },
+    legend: {
+      top: '5%',
+      left: 'center',
+    },
+    series: [
+      {
+        name: 'Data',
+        type: 'pie',
+        radius: '50%',
+        data: xAxis.value.map((x, index) => ({
+          name: x,
+          value: chartsData.value[index],
+        })),
+        emphasis: {
+          itemStyle: {
+            shadowBlur: 10,
+            shadowOffsetX: 0,
+            shadowColor: 'rgba(0, 0, 0, 0.5)',
+          },
+        },
+      },
+    ],
+  });
+  function fetchData() {
+    setLoading(true);
+    const employeeNo = (selectedEmployee.value || '').replace(/\s+/g, '').split('-')[0];
+    // eslint-disable-next-line camelcase
+    const pseriod_str = (selectedPeriod.value || '').replace(/\s+/g, '');
+    queryEmployeeData(taskId.value, employeeNo, pseriod_str)
+      .then((response) => {
+        employeeOptions.value = response.data.employees.map((employee) => ({
+          name: employee[0],
+          id: employee[1],
+          disabled: false,
+        }));
+        console.log(response.data.period_list);
+        periodOptions.value = response.data.period_list.map(
+          (period) => (period == null ? 'N/A' : period.toString()) // 使用条件运算符检查null或undefined
+        );
+        // console.log(selectedEmployee.value, taskId.value, selectedPeriod.value)
+
+        queryContentData(
+          selectedEmployee.value,
+          taskId.value,
+          selectedPeriod.value
+        )
+          .then((data) => {
+            // console.log("data",data.data.results)
+            xAxis.value = data.data.results.map((el) => el.x);
+            chartsData.value = data.data.results.map((el) => el.y);
+
+            // 更新饼图数据
+            pieChartOption.value.series[0].data = xAxis.value.map((x, index) => ({
+              name: x,
+              value: chartsData.value[index],
+            }));
+            setLoading(false);
+          })
+          .catch((error) => {
+            console.error('Failed to fetch content data:', error);
+            setLoading(false);
+          });
+      })
+      .catch((error) => {
+        console.error('Failed to fetch employee data:', error);
+        setLoading(false);
+      });
+  }
+  // 当 Task ID 变化时触发
+  function handleTaskIdChange() {
+    taskId.value = taskIdInput.value;
+    console.log('id变化时触发',taskIdInput.value)
+    fetchData();
+  }
+  function handlePeriodChange() {
+    console.log('period change', selectedPeriod);
+    fetchData();
+  }
+
+  watch(selectedPeriod, (newPeriod, oldPeriod) => {
+    if (newPeriod !== oldPeriod) {
+      handlePeriodChange();
+    }
+  });
+
+  const filteredOptions = ref([]);
+  function handleSelect() {
+    if (!selectedPeriod.value && periodOptions.value.length > 0) {
+      [selectedPeriod.value] = periodOptions.value;
+    }
+
+    fetchData();
+    console.log('handleselect');
+  }
+
+  function handleSearch(query) {
+    console.log(query);
+    if (query) {
+      filteredOptions.value = employeeOptions.value
+        .filter((option) =>
+          option.name.toLowerCase().includes(query.toLowerCase())
+        )
+        .map((option) => ({ value: option.name })); // 确保每个选项都有 value 属性
+    } else {
+      filteredOptions.value = [];
+    }
+  }
+  function toggleSelectors() {
+    showSelectors.value = !showSelectors.value;
+  }
+
   fetchData();
-
 </script>
-
 
 <style scoped lang="less"></style>

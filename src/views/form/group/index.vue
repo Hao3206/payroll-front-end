@@ -2,7 +2,7 @@
   <div class="container">
     <Breadcrumb :items="['menu.form', 'menu.form.group']" />
     <a-card class="general-card">
-    <RulesPreset/>
+      <RulesPreset />
     </a-card>
   </div>
 </template>

@@ -23,12 +23,10 @@
       </a-typography-paragraph>
     </div>
   </div>
-
-  
 </template>
 
 <script lang="ts" setup>
-import { ref, defineEmits } from 'vue';
+  import { ref, defineEmits } from 'vue';
 
   // const descriptionText = ref('');  // 使用 ref 创建响应式变量
 
@@ -37,9 +35,8 @@ import { ref, defineEmits } from 'vue';
     emits('changeStep', 1);
   };
   const props = defineProps({
-    descriptionText: String
+    descriptionText: String,
   });
-
 </script>
 
 <style scoped lang="less">

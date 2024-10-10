@@ -1,5 +1,6 @@
 import axios from 'axios';
 import type { TableData } from '@arco-design/web-vue/es/table/interface';
+import baseUrl from '../config';
 
 export interface ContentDataRecord {
   x: string;
@@ -9,13 +10,14 @@ export interface ContentDataRecord {
 export function queryContentData(employee, taskId, period) {
   // 如果employee为空或未定义，则传递'total'
   const employeeParam = employee || 'total';
-  const url = `http://101.35.43.81:8111/api/dashboard?employee=${employeeParam}&task_id=${taskId}&period=${period}`;
+  const url = `${baseUrl}/api/dashboard?employee=${employeeParam}&task_id=${taskId}&period=${period}`;
   console.log(url);
   return axios.get(url);
 }
 
-export function queryEmployeeData(taskId) {
-  const url = `http://101.35.43.81:8111/api/dashboard_employee?task_id=${taskId}`;
+export function queryEmployeeData(taskId, employeeNo, period) {
+  // const baseUrl = import.meta.env.VITE_API_BASE_URL;  // 动态获取 API 地址
+  const url = `${baseUrl}/api/dashboard_employee?task_id=${taskId}`;
   console.log(url);
   return axios.get(url);
 }

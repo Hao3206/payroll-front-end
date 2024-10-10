@@ -11,8 +11,15 @@
       label="select employee_info data"
       :rules="[{ required: true, message: '请选择一个选项' }]"
     >
-      <a-select v-model="formData.employeeInfo" placeholder="select employee_info data">
-        <a-option v-for="option in employeeInfoOptions" :key="option.value" :value="option.value">
+      <a-select
+        v-model="formData.employeeInfo"
+        placeholder="select employee_info data"
+      >
+        <a-option
+          v-for="option in employeeInfoOptions"
+          :key="option.value"
+          :value="option.value"
+        >
           {{ option.label }}
         </a-option>
       </a-select>
@@ -23,8 +30,15 @@
       label="select timesheet data"
       :rules="[{ required: true, message: '请选择一个选项' }]"
     >
-      <a-select v-model="formData.timesheet" placeholder="select timesheet data">
-        <a-option v-for="option in timesheetOptions" :key="option.value" :value="option.value">
+      <a-select
+        v-model="formData.timesheet"
+        placeholder="select timesheet data"
+      >
+        <a-option
+          v-for="option in timesheetOptions"
+          :key="option.value"
+          :value="option.value"
+        >
           {{ option.label }}
         </a-option>
       </a-select>
@@ -36,7 +50,11 @@
       :rules="[{ required: true, message: '请选择一个选项' }]"
     >
       <a-select v-model="formData.payroll" placeholder="select payroll data">
-        <a-option v-for="option in payrollOptions" :key="option.value" :value="option.value">
+        <a-option
+          v-for="option in payrollOptions"
+          :key="option.value"
+          :value="option.value"
+        >
           {{ option.label }}
         </a-option>
       </a-select>
@@ -53,111 +71,118 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, onMounted } from 'vue';
-import axios from 'axios';
-import { FormInstance } from '@arco-design/web-vue/es/form';
-import { BaseInfoModel } from '@/api/form';
-import RulesPreset from './rules-preset.vue';
+  import { ref, onMounted } from 'vue';
+  import axios from 'axios';
+  import { FormInstance } from '@arco-design/web-vue/es/form';
+  import { BaseInfoModel } from '@/api/form';
+  import RulesPreset from './rules-preset.vue';
+  import baseUrl from '../../../../config';
 
-const emits = defineEmits(['changeStep']);
-const formRef = ref<FormInstance>();
-const formData = ref({
-  employeeInfo: null,
-  timesheet: null,
-  payroll: null,
-});
-const selectedRule = ref(null);
 
-const employeeInfoOptions = ref([]);
-const timesheetOptions = ref([]);
-const payrollOptions = ref([]);
+  const emits = defineEmits(['changeStep']);
+  const formRef = ref<FormInstance>();
+  const formData = ref({
+    employeeInfo: null,
+    timesheet: null,
+    payroll: null,
+  });
+  const selectedRule = ref(null);
 
-const fetchData = async () => {
-  try {
-    const response = await axios.get('http://101.35.43.81:8111/api/files');
-    response.data.forEach(item => {
-      const option = { value: item.id, label: item.file_name + item.id || `ID: ${item.id}` };
-      // console.log(item)
+  const employeeInfoOptions = ref([]);
+  const timesheetOptions = ref([]);
+  const payrollOptions = ref([]);
 
-      switch(item.file_type) {
-        case 'employee_info':
-          employeeInfoOptions.value.push(option);
-          break;
-        case 'timesheet':
-          timesheetOptions.value.push(option);
-          break;
-        case 'payroll':
-          payrollOptions.value.push(option);
-          break;
-        default:
-          console.error(`Unhandled file type: ${item.file_type}`);
-          break;
+  const fetchData = async () => {
+    try {
+      const response = await axios.get('http://101.35.43.81:8111/api/files');
+      response.data.forEach((item) => {
+        const option = {
+          value: item.id,
+          label: item.file_name + item.id || `ID: ${item.id}`,
+        };
+        // console.log(item)
+
+        switch (item.file_type) {
+          case 'employee_info':
+            employeeInfoOptions.value.push(option);
+            break;
+          case 'timesheet':
+            timesheetOptions.value.push(option);
+            break;
+          case 'payroll':
+            payrollOptions.value.push(option);
+            break;
+          default:
+            console.error(`Unhandled file type: ${item.file_type}`);
+            break;
+        }
+
+        if (employeeInfoOptions.value.length > 0) {
+          formData.value.employeeInfo =
+            employeeInfoOptions.value[
+              employeeInfoOptions.value.length - 1
+            ].value;
+        }
+        if (timesheetOptions.value.length > 0) {
+          formData.value.timesheet =
+            timesheetOptions.value[timesheetOptions.value.length - 1].value;
+        }
+        if (payrollOptions.value.length > 0) {
+          formData.value.payroll =
+            payrollOptions.value[payrollOptions.value.length - 1].value;
+        }
+      });
+    } catch (error) {
+      console.error('Failed to fetch data:', error);
+    }
+  };
+
+  onMounted(fetchData);
+
+  function handleSelectedRule(rule) {
+    selectedRule.value = rule;
+    console.log('Selected rule:', selectedRule.value);
+  }
+
+  const onNextClick = async () => {
+    console.log('所选规则1');
+    console.log(selectedRule.value);
+
+    console.log('所选文件1');
+    console.log(formData.value);
+    let logInfo = '';
+    let taskId = null;
+    const res = await formRef.value?.validate();
+    if (!res) {
+      try {
+        const response = await axios.post(
+          `${baseUrl}/api/calculate`,
+          {
+            file_id_list: Object.values(formData.value),
+            industry: '某行业', // 如果有这个字段，你需要替换为实际值
+            rule_id_list: selectedRule.value,
+          },
+          {
+            headers: {
+              'accept': 'application/json',
+              'authorization': 'Basic YWRtaW46YWRtaW5AMTIz',
+              'Content-Type': 'application/json',
+              'X-CSRFToken':
+                'pQmYuJCOVKskmlaRAHi3V7XVZJvmd2tFhHS3O4CL7BgjyURjHEcRlZ2mPhcUBBbA',
+            },
+          }
+        );
+
+        console.log('API response:', response.data.log);
+        logInfo = response.data.log;
+        taskId = response.data.task_id;
+      } catch (error) {
+        console.error('API call error:', error);
       }
 
-      if (employeeInfoOptions.value.length > 0) {
-      formData.value.employeeInfo = employeeInfoOptions.value[employeeInfoOptions.value.length - 1].value;
+      emits('changeStep', 'forward', { ...formData.value, logInfo, taskId });
     }
-    if (timesheetOptions.value.length > 0) {
-      formData.value.timesheet = timesheetOptions.value[timesheetOptions.value.length - 1].value;
-    }
-    if (payrollOptions.value.length > 0) {
-      formData.value.payroll = payrollOptions.value[payrollOptions.value.length - 1].value;
-    }
-
-    
-    });
-  } catch (error) {
-    console.error('Failed to fetch data:', error);
-  }
-};
-
-onMounted(fetchData);
-
-function handleSelectedRule(rule) {
-  selectedRule.value = rule;
-  console.log('Selected rule:', selectedRule.value);
-}
-
-
-const onNextClick = async () => {
-  console.log("所选规则1");
-  console.log(selectedRule.value);
-
-  console.log("所选文件1");
-  console.log(formData.value);
-  let logInfo = ""
-  let taskId = null
-  const res = await formRef.value?.validate();
-  if (!res) {
-    try {
-      const response = await axios.post(
-        'http://101.35.43.81:8111/api/calculate',
-        {
-          file_id_list: Object.values(formData.value),
-          industry: '某行业', // 如果有这个字段，你需要替换为实际值
-          rule_id_list: selectedRule.value
-        },
-        {
-          headers: {
-            'accept': 'application/json',
-            'authorization': 'Basic YWRtaW46YWRtaW5AMTIz',
-            'Content-Type': 'application/json',
-            'X-CSRFToken': 'pQmYuJCOVKskmlaRAHi3V7XVZJvmd2tFhHS3O4CL7BgjyURjHEcRlZ2mPhcUBBbA'
-          }
-        }
-      );
-
-      console.log('API response:', response.data.log);
-      logInfo = response.data.log
-      taskId = response.data.task_id
-    } catch (error) {
-      console.error('API call error:', error);
-    }
-
-    emits('changeStep', 'forward', { ...formData.value,logInfo,taskId });
-  }
-};
-
+  };
 </script>
 
 <style scoped lang="less">

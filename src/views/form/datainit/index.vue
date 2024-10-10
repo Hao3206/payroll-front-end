@@ -7,11 +7,11 @@
           {{ $t('stepForm.step.title') }}
         </template>
         <template>
-  <a-space direction="vertical" :style="{ width: '100%' }">
-    <a-upload action="/" />
-    <a-upload action="/" disabled style="margin-top: 40px;"/>
-  </a-space>
-</template>
+          <a-space direction="vertical" :style="{ width: '100%' }">
+            <a-upload action="/" />
+            <a-upload action="/" disabled style="margin-top: 40px" />
+          </a-space>
+        </template>
 
         <div class="wrapper">
           <a-steps
@@ -37,12 +37,14 @@
             </a-step>
           </a-steps>
           <keep-alive>
-            <BaseInfo v-if="step === 1"
+            <BaseInfo
+              v-if="step === 1"
               @changeStep="changeStep"
               @uploadData="handleUploadData"
               @uploadData1="handleUploadData1"
-              @uploadData2="handleUploadData2"/>
-              <ChannelInfo
+              @uploadData2="handleUploadData2"
+            />
+            <ChannelInfo
               v-else-if="step === 2"
               :modelData1="fileId"
               @change-step="changeStep"
@@ -57,7 +59,11 @@
               :modelData1="fileId2"
               @change-step="changeStep"
             />
-            <Success v-else-if="step === 5" :descriptionText="descriptionText" @change-step="changeStep" />
+            <Success
+              v-else-if="step === 5"
+              :descriptionText="descriptionText"
+              @change-step="changeStep"
+            />
           </keep-alive>
         </div>
       </a-card>
@@ -85,8 +91,7 @@
   const fileId = ref(77);
   const fileId1 = ref(77);
   const fileId2 = ref(77);
-  const descriptionText = ref('')
-
+  const descriptionText = ref('');
 
   const submitModel = ref<UnitChannelModel>({} as UnitChannelModel);
 
@@ -105,76 +110,72 @@
   //   }
   // };
 
-
   const changeStep = (direction: string | number, model) => {
-  if (typeof direction === 'number') {
-    step.value = direction;
-    return;
-  }
-  Object.assign(fileId, model.file_id);
-  // fileId.value = model.file_id
-  // console.log(fileId)
-  if (direction === 'forward' || direction === 'submit') {
-    console.log("forward")
-
-    if (direction === 'submit') {
-      console.log("submit!!!!!")
-      console.log(fileId)
-      console.log(fileId1)
-      console.log(fileId2)
-
-      const fileIds = [fileId.value, fileId1.value, fileId2.value];
-      setLoading(true);
-      const promises = fileIds.map(id => {
-  return axios.post('http://101.35.43.81:8111/api/start-process', { file_id: id })
-    .then(response => {
-      console.log('Process started for file ID:', id);
-      
-      descriptionText.value += `Process started for file ID: ${id}: `;  // 添加消息并换行
-    })
-    .catch(error => {
-      console.error('Error starting process for file ID:', id, error);
-      descriptionText.value += `Error for file ID: ${id}:`;  // 处理错误并换行
-    });
-});
-
-
-// 使用 Promise.all 等待所有的 Promise 完成
-Promise.all(promises).then(() => {
-  setLoading(false);
-  step.value = 5
-
-});
-    } else {
-      step.value += 1;
+    if (typeof direction === 'number') {
+      step.value = direction;
+      return;
     }
-  } else if (direction === 'backward') {
-    step.value -= 1;
-  }
-};
+    Object.assign(fileId, model.file_id);
+    // fileId.value = model.file_id
+    // console.log(fileId)
+    if (direction === 'forward' || direction === 'submit') {
+      console.log('forward');
 
-const handleUploadData = (data) => {
-  console.log('file_id1', data.data.file_id);
-  fileId.value = data.data.file_id
+      if (direction === 'submit') {
+        console.log('submit!!!!!');
+        console.log(fileId);
+        console.log(fileId1);
+        console.log(fileId2);
 
-  // Object.assign(submitModel.value, data); // 合并上传数据到模型
-};
+        const fileIds = [fileId.value, fileId1.value, fileId2.value];
+        setLoading(true);
+        const promises = fileIds.map((id) => {
+          return axios
+            .post('http://101.35.43.81:8111/api/start-process', { file_id: id })
+            .then((response) => {
+              console.log('Process started for file ID:', id);
 
-const handleUploadData1 = (data) => {
-  console.log('file_id2', data.data.file_id);
-  fileId1.value = data.data.file_id
+              descriptionText.value += `Process started for file ID: ${id}: `; // 添加消息并换行
+            })
+            .catch((error) => {
+              console.error('Error starting process for file ID:', id, error);
+              descriptionText.value += `Error for file ID: ${id}:`; // 处理错误并换行
+            });
+        });
 
-  // Object.assign(submitModel.value, data); // 合并上传数据到模型
-};
+        // 使用 Promise.all 等待所有的 Promise 完成
+        Promise.all(promises).then(() => {
+          setLoading(false);
+          step.value = 5;
+        });
+      } else {
+        step.value += 1;
+      }
+    } else if (direction === 'backward') {
+      step.value -= 1;
+    }
+  };
 
-const handleUploadData2 = (data) => {
-  console.log('file_id3', data.data.file_id);
-  fileId2.value = data.data.file_id
+  const handleUploadData = (data) => {
+    console.log('file_id1', data.data.file_id);
+    fileId.value = data.data.file_id;
 
-  // Object.assign(submitModel.value, data); // 合并上传数据到模型
-};
+    // Object.assign(submitModel.value, data); // 合并上传数据到模型
+  };
 
+  const handleUploadData1 = (data) => {
+    console.log('file_id2', data.data.file_id);
+    fileId1.value = data.data.file_id;
 
+    // Object.assign(submitModel.value, data); // 合并上传数据到模型
+  };
+
+  const handleUploadData2 = (data) => {
+    console.log('file_id3', data.data.file_id);
+    fileId2.value = data.data.file_id;
+
+    // Object.assign(submitModel.value, data); // 合并上传数据到模型
+  };
 </script>
 
 <script lang="ts">
