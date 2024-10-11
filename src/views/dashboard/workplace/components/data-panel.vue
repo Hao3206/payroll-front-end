@@ -105,8 +105,22 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, onMounted } from 'vue';
+  import { inject, ref, onMounted, watchEffect} from 'vue';
   import axios from 'axios';
+  import eventBus from '@/eventBus';
+  import baseUrl from '../../../../config';
+  
+  // 从 content-chart.vue 中获取参数
+  // 从父组件中获取数据
+
+
+  // 父组件传递下来的 props
+  const props = defineProps({
+      selectedEmployee: String,
+      selectedPeriod: String,
+      taskId: String,
+    });
+
 
   const statistics = ref({
     calculatedPay: 0,
@@ -115,13 +129,15 @@
     varianceSetoff: 0,
   });
 
-  onMounted(async () => {
+  // 封装接口调用的逻辑
+  const fetchStatistics = async (employeeParam = '', taskIdValue = '', period = '' ) => {
     try {
-      const taskId = 539; // 假设taskId是535，根据实际情况调整
+      // 调用接口
       const { data } = await axios.get(
-        `http://101.35.43.81:8111/api/dashboardtop?task_id=${taskId}`
+        `${baseUrl}/api/dashboardtop?employee=${employeeParam}&task_id=${taskIdValue}&period=${period}`
       );
-      console.log(data);
+
+      console.log('API 返回数据:', data);
       // 检查确保返回的data包含summary_data数组
       if (data && Array.isArray(data.results) && data.results.length >= 4) {
         // 使用数组解构来提取四个统计数据
@@ -135,7 +151,7 @@
           varianceSetoff
         );
         const gap = calculatedPay - payslipPay;
-        console.log(gap);
+
         statistics.value = {
           calculatedPay,
           payslipPay,
@@ -163,7 +179,20 @@
         varianceSetoff: 0,
       };
     }
+  };
+
+
+  // 添加处理函数
+  function handleExecuteQuery({ employee, task, period }) {
+    console.log(`Received query from ContentChart with employee: ${employee}, task: ${task}, period: ${period}`);
+    fetchStatistics(employee, task, period); // 调用 fetchStatistics 并传递参数
+  }
+  // 在 onMounted 钩子中添加监听
+  onMounted(() => {
+    fetchStatistics(); // 初次加载时调用接口
+    eventBus.on('execute-query', handleExecuteQuery);
   });
+
 </script>
 
 <style lang="less" scoped>

@@ -62,6 +62,16 @@ const FORM: AppRouteRecordRaw = {
         roles: ['admin'],
       },
     },
+    {
+      path: 'regulation',
+      name: 'regulation',
+      component: () => import('@/views/form/regulation/index.vue'),
+      meta: {
+        locale: 'Regulation Setting',
+        requiresAuth: false,
+        roles: ['admin'],
+      },
+    },
   ],
 };
 

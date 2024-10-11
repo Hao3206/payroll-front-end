@@ -3,8 +3,16 @@
     <div class="left-side">
       <div class="panel">
         <Banner />
-        <DataPanel />
-        <ContentChart />
+        <DataPanel
+          :selected-employee="selectedEmployee"
+          :selected-period="selectedPeriod"
+          :task-id="taskId"
+        />
+        <ContentChart
+          :selected-employee="selectedEmployee"
+          :selected-period="selectedPeriod"
+          :task-id="taskId"
+        />
       </div>
       <!-- <a-grid :cols="24" :col-gap="16" :row-gap="16" style="margin-top: 16px">
         <a-grid-item
@@ -44,9 +52,10 @@
 </template>
 
 <script lang="ts" setup>
+  import { ref } from 'vue';
   import Banner from './components/banner.vue';
-  import DataPanel from './components/data-panel.vue';
   import ContentChart from './components/content-chart.vue';
+  import DataPanel from './components/data-panel.vue';
   import PopularContent from './components/popular-content.vue';
   import CategoriesPercent from './components/categories-percent.vue';
   import RecentlyVisited from './components/recently-visited.vue';
@@ -60,6 +69,10 @@
   export default {
     name: 'Dashboard', // If you want the include property of keep-alive to take effect, you must name the component
   };
+  // 父组件中定义共享数据
+  const selectedEmployee = ref('');
+  const selectedPeriod = ref('');
+  const taskId = ref('');
 </script>
 
 <style lang="less" scoped>

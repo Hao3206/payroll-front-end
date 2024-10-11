@@ -9,13 +9,14 @@
       :title="$t('workplace.contentData')"
     >
       <!-- 添加 Task ID 搜索框 -->
-      <div style="margin-bottom: 20px;">
+      <div v-if="showSelectors" style="margin-bottom: 20px;">
         <a-input
           v-model="taskIdInput"
           placeholder="Enter Task ID"
-          @change="handleTaskIdChange" style="width: 320px;"
+           style="width: 320px;"
         />
       </div>
+      <!-- 添加员工和时间段的下拉框 -->
       <div
         v-if="showSelectors"
         style="
@@ -28,7 +29,6 @@
           v-model="selectedEmployee"
           :style="{ width: '320px' }"
           placeholder="Select Employee"
-          @change="handleSelect"
         >
           <a-option v-for="Employee in employeeOptions" :key="Employee.id"
             >{{ Employee.id }} - {{ Employee.name }}</a-option
@@ -44,6 +44,12 @@
             period
           }}</a-option>
         </a-select>
+      </div>
+
+      <!-- 添加 查询 和 重置 按钮 -->
+      <div v-if="showSelectors" style="margin-bottom: 20px; text-align: right;">
+        <a-button type="primary" @click="handleQuery">查询</a-button>
+        <a-button style="margin-left: 10px;" @click="handleReset">重置</a-button>
       </div>
 
       <template #extra>
@@ -66,7 +72,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, watch } from 'vue';
+  import { ref ,watch , provide,onMounted } from 'vue';
   import { graphic } from 'echarts';
   import useLoading from '@/hooks/loading';
   import {
@@ -77,6 +83,22 @@
   import useChartOption from '@/hooks/chart-option';
   import { ToolTipFormatterParams } from '@/types/echarts';
   import { AnyObject } from '@/types/global';
+  import eventBus from '@/eventBus';
+
+
+  // 在 <script setup> 中定义 props
+  const props = defineProps({
+    selectedEmployee: String,
+    selectedPeriod: String,
+    taskId: String
+  });
+  // 使用 ref 从 props 中获取响应式引用
+  const selectedEmployee = ref(props.selectedEmployee);
+  const selectedPeriod = ref(props.selectedPeriod);
+  const taskId = ref(props.taskId);
+
+
+
 
   function graphicFactory(side: AnyObject) {
     return {
@@ -91,7 +113,17 @@
       },
     };
   }
+  const dataPanelRef = ref(null);
+  const emit = defineEmits(['query']);
 
+
+
+  const statistics = ref({
+    calculatedPay: 0,
+    payslipPay: 0,
+    periodOverPayments: 0,
+    varianceSetoff: 0,
+  });
   const { loading, setLoading } = useLoading(true);
   const xAxis = ref<string[]>([]);
   const chartsData = ref<number[]>([]);
@@ -110,14 +142,17 @@
   ]);
   // 新增的输入框值
   const taskIdInput = ref<string>('');
-  const taskId = ref<string>('539'); // 初始的 taskId 值
+  // const taskId = ref<string>(''); // 初始的 taskId 值
   const periodOptions = ref([]);
 
   const formatDate = (date) => {
     return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`;
   };
-  const selectedEmployee = ref('');
-  const selectedPeriod = ref('');
+  // const selectedEmployee = ref('');
+  // const selectedPeriod = ref('');
+
+
+
   // 柱状图配置
   const { chartOption } = useChartOption(() => {
     return {
@@ -256,6 +291,7 @@
       },
     ],
   });
+  // 查询数据
   function fetchData() {
     setLoading(true);
     const employeeNo = (selectedEmployee.value || '').replace(/\s+/g, '').split('-')[0];
@@ -301,6 +337,21 @@
         setLoading(false);
       });
   }
+  // 查询按钮点击时触发
+  function handleQuery() {
+    fetchData(); // 调用自己的查询逻辑
+    taskId.value = taskIdInput.value; // 更新 taskId
+    // 广播查询事件
+    eventBus.emit('execute-query', { employee: selectedEmployee.value, task: taskId.value, period: selectedPeriod.value });
+  }
+ 
+  // 重置按钮点击时触发
+  function handleReset() {
+    taskIdInput.value = '';
+    selectedEmployee.value = '';
+    selectedPeriod.value = '';
+    periodOptions.value = [];
+  }
   // 当 Task ID 变化时触发
   function handleTaskIdChange() {
     taskId.value = taskIdInput.value;
@@ -312,11 +363,11 @@
     fetchData();
   }
 
-  watch(selectedPeriod, (newPeriod, oldPeriod) => {
-    if (newPeriod !== oldPeriod) {
-      handlePeriodChange();
-    }
-  });
+  // watch(selectedPeriod, (newPeriod, oldPeriod) => {
+  //   if (newPeriod !== oldPeriod) {
+  //     handlePeriodChange();
+  //   }
+  // });
 
   const filteredOptions = ref([]);
   function handleSelect() {
@@ -325,7 +376,6 @@
     }
 
     fetchData();
-    console.log('handleselect');
   }
 
   function handleSearch(query) {

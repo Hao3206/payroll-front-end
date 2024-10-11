@@ -176,6 +176,29 @@
           <a-button @click="addOutputColumn">Add Column</a-button>
         </div>
 
+        <!-- 法规 -->
+        <div><strong>Regulation Content:</strong></div>
+        <a-select
+          v-model="selectedRule.regulation_content"
+          placeholder="Select Regulation"
+          style="width: 100%; margin-bottom: 16px"
+        >
+          <a-option
+            v-for="regulation in regulations"
+            :key="regulation.id"
+            :value="regulation.content"
+          >
+            {{ regulation.content }}
+          </a-option>
+        </a-select>
+        <!-- <a-textarea
+          v-model="selectedRule.regulation_content"
+          placeholder="Regulation Content will be populated automatically"
+          rows="4"
+          readonly
+        /> -->
+
+
         <div>
           <strong>Logic:</strong>
           <a-textarea
@@ -212,6 +235,7 @@
   import { queryRulesPresetListNew, RuleRecord } from '@/api/list';
   import useRequest from '@/hooks/request';
   import CardWrap from './card-wrap.vue';
+  import baseUrl from '../../../config';
 
   const emits = defineEmits(['update:selectedRules']);
   const selectedRules = ref<number[]>([]);
@@ -220,7 +244,26 @@
     queryRulesPresetListNew,
     defaultValue
   );
+  // 存储法规列表
+  const regulations = ref<any[]>([]);
 
+  // 存储选择的法规ID
+  const selectedRegulationId = ref<number | string>('');
+  // 获取法规列表
+  async function fetchRegulations() {
+    try {
+      const response = await axios.get(`${baseUrl}/api/regulations/`);
+      if (response.status === 200) {
+        console.log('Regulations data:', response.data);  // 添加这个 log
+        regulations.value = response.data;
+      } else {
+        console.error('Failed to fetch regulations');
+      }
+    } catch (error) {
+      console.error('Error fetching regulations:', error);
+    }
+  }
+  
   const isModalVisible = ref(false);
   const selectedRule = ref<RuleRecord>({
     id: 0,
@@ -235,8 +278,20 @@
     output_column: [] as string[],
     logic: '',
     enabled: false,
+    regulation_content: '', // 新增字段
   });
+  // 处理法规改变时的逻辑
+  function handleRegulationChange(value: string | number) {
+      selectedRegulationId.value = value;
+      const selectedRegulation = regulations.value.find((reg) => reg.id === value);
 
+      if (selectedRegulation) {
+        // 自动填充法规内容
+        selectedRule.value.regulation_content = selectedRegulation.content;
+      } else {
+        selectedRule.value.regulation_content = '';
+      }
+    }
   const selectedRuleId = computed({
     get: () => selectedRule.value.id.toString(),
     set: (value) => {
@@ -268,7 +323,7 @@
   async function fetchIndustries() {
     try {
       const response = await axios.get(
-        'http://101.35.43.81:8111/api/industry?page=1&per_page=10'
+        `${baseUrl}/api/industry?page=1&per_page=10`
       );
       if (response.status === 200) {
         // Maintain the default option and append new industries
@@ -297,9 +352,21 @@
   }
 
   async function fetchRules() {
-    const response = await axios.get('http://101.35.43.81:8111/api/rules');
+    const response = await axios.get(`${baseUrl}/api/rules`);
     if (response.status === 200) {
       const sortedData = response.data.data.sort(
+        (a, b) => a.priority - b.priority
+      );
+      console.log(sortedData);
+      renderData.value = sortedData;
+    } else {
+      console.error(`Failed to fetch rules:`);
+    }
+  }
+  async function fetchRules2() {
+    const response = await axios.get(`${baseUrl}/api/rules`);
+    if (response.status === 200) {
+      const sortedData = response.data.sort(
         (a, b) => a.priority - b.priority
       );
       console.log(sortedData);
@@ -311,6 +378,7 @@
 
   onMounted(async () => {
     await fetchIndustries();
+    await fetchRegulations();
   });
 
   const layeredRules = computed(() => {
@@ -374,6 +442,7 @@
       output_column: [],
       logic: '',
       enabled: true,
+      regulation_content: '' 
     };
     isModalVisible.value = true;
   }
@@ -397,8 +466,8 @@
   async function handleOk() {
     const method = selectedRule.value.id ? 'PUT' : 'POST';
     const url = selectedRule.value.id
-      ? `http://101.35.43.81:8111/api/rules/${selectedRule.value.id}`
-      : 'http://101.35.43.81:8111/api/rules';
+      ? `${baseUrl}/api/rules/${selectedRule.value.id}`
+      : `${baseUrl}/api/rules`;
 
     const requestOptions = {
       method,
@@ -420,6 +489,7 @@
         output_column: selectedRule.value.output_column,
         logic: selectedRule.value.logic,
         enabled: selectedRule.value.enabled,
+        regulation_content: selectedRule.value.regulation_content,
       }),
     };
 
@@ -428,6 +498,8 @@
       console.log(response);
       if (response.ok) {
         alert('Rule saved successfully.');
+        // 更新成功后重新加载数据
+        await fetchRules2(); // 重新加载最新的规则列表
         isModalVisible.value = false;
         fetchRules(); // Fetch the updated rules list
       } else {
@@ -443,7 +515,7 @@
   async function handleDelete(id: number) {
     try {
       const response = await axios.delete(
-        `http://101.35.43.81:8111/api/rules/${id}/delete`,
+        `${baseUrl}/api/rules/${id}/delete`,
         {
           headers: {
             'accept': 'application/json',

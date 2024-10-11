@@ -135,6 +135,7 @@ export interface RuleRecord {
   output_column: string[];
   logic: string;
   enabled: boolean;
+  regulation_content: string, // 新增字段
 }
 
 export function queryInspectionList() {
@@ -150,5 +151,5 @@ export function queryRulesPresetList() {
 }
 
 export function queryRulesPresetListNew() {
-  return axios.get('http://101.35.43.81:8111/api/rules');
+  return axios.get('/api/rules');
 }

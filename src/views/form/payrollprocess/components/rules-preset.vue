@@ -46,7 +46,7 @@
               :loading="loading"
               :title="item1.name"
               :description="item1.comment"
-              :comment="item1.description"
+              :comment="item1.regulation_content"
               :default-value="selectedRules.includes(item1.id)"
               :tag-text="$t('cardList.preset.tag')"
               @cardClick="handleCardClick(item1)"
@@ -66,6 +66,7 @@
     >
       <div class="rule-details">
         <div><strong>Name:</strong> {{ selectedRule.name }}</div>
+        <div><strong>regulation_content:</strong> {{ selectedRule.regulation_content }}</div>
         <div><strong>Comment:</strong> {{ selectedRule.comment }}</div>
         <div><strong>Category:</strong> {{ selectedRule.category }}</div>
         <div
@@ -127,6 +128,7 @@
     output_column: [],
     logic: '',
     enabled: false,
+    regulation_content:''
   });
   const isAllSelected = computed(
     () => selectedRules.value.length === renderData.value.length
