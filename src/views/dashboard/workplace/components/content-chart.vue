@@ -213,9 +213,9 @@
   const { chartOption } = useChartOption(() => {
     return {
       grid: {
-        left: '2.6%',
+        left: '6%', // 增大左侧边距以避免纵坐标数值显示不全
         right: '0',
-        top: '10',
+        top: '15%', // 增大顶部边距以防止柱子顶部的数值显示不全
         bottom: '120',
       },
       xAxis: {
@@ -262,6 +262,7 @@
             if (idx === 0) return value;
             return `${value / 1000}k`;
           },
+          margin: 15, // 增大纵坐标数值的间距，避免数字被遮挡
         },
         splitLine: {
           show: true,
@@ -295,6 +296,16 @@
           itemStyle: {
             color: '#4080FF', // 设置柱子的颜色为淡蓝色
           },
+          label: {
+            show: true, // 显示数值
+            position: 'top', // 数值显示在柱子顶部
+            formatter: (params) => {
+              return `$${(params.value / 1000).toFixed(0)}k`; // 格式化显示为 "$344k" 等
+            },
+            color: '#333', // 数值的颜色
+            fontSize: 12, // 数值的字体大小
+            distance: 10, // 数值与柱顶的距离，增大以避免被遮挡
+          },
         },
       ],
     };
@@ -303,20 +314,20 @@
   // 定义你的数据类别和相应的数据
   const categories = ref(['$ Annual Leave', '$ ORD', '$ Overtime', '$ Other Leave', '$ Sleepover']);
   // 根据类别名称决定颜色的函数
-  const getColorByCategory = (category) => {
+  const getColorByCategory = (category: string): string => {
     switch (category) {
       case '$ Annual Leave':
-        return '#CCCCCC';  // 蓝色
+        return '#4caf50';  // 绿色
       case '$ ORD':
-        return '#CCCCCC';  // 深紫色
+        return '#ff9800';  // 橙色
       case '$ Overtime':
-        return '#CCCCCC';  // 绿色
+        return '#2196f3';  // 蓝色
       case '$ Other Leave':
-        return '#CCCCCC';  // 黄色
+        return '#f44336';  // 红色
       case '$ Sleepover':
-        return '#CCCCCC';  // 红色
+        return '#9c27b0';  // 紫色
       default:
-        return '#CCCCCC';  // 灰色作为默认颜色
+        return '#607d8b';  // 默认灰色
     }
   };
   // 饼状图配置
@@ -336,34 +347,38 @@
       {
         name: 'Data',
         type: 'pie',
-        radius: ['50%', '70%'],
-        center: ['50%', '50%'],  // 设置为环形图的内外半径
+        radius: ['50%', '70%'],  // 设置内外半径
+        center: ['50%', '50%'],  // 环形图中心位置
         avoidLabelOverlap: false,
         itemStyle: {
-            borderColor:  '#fff',
-            borderWidth: 1,
-          },
-        data: xAxis.value.map((x, index) => ({
-          name: x,
-          value: chartsData.value[index],
-          itemStyle: {
-            color: getColorByCategory(x)  // 使用函数来决定颜色
-          }
-        })),
+          borderColor: '#fff',
+          borderWidth: 1,
+        },
+        // 确保 xAxis.value 和 chartsData.value 的长度匹配
+        data: xAxis.value.map((x, index) => {
+          return {
+            name: x,
+            value: chartsData.value[index],  // 确保 chartsData.value 存在且长度与 xAxis.value 一致
+            itemStyle: {
+              color: getColorByCategory(x),  // 使用函数来决定颜色
+            },
+          };
+        }),
         label: {
-            formatter: '{d}%',
-            fontSize: 14,
-            color:  '#4E5969',
+          formatter: '{d}%',  // 标签显示百分比
+          fontSize: 14,
+          color: '#4E5969',
         },
         emphasis: {
           itemStyle: {
             shadowBlur: 10,
             shadowOffsetX: 0,
-            shadowColor: 'rgba(0, 0, 0, 0.5)',
+            shadowColor: 'rgba(0, 0, 0, 0.5)',  // 设置高亮时的阴影效果
           },
         },
       },
-    ],
+    ]
+    ,
   });
   // 查询数据
   function fetchData() {
@@ -391,10 +406,13 @@
             // console.log("data",data.data.results)
             xAxis.value = data.data.results.map((el) => el.x);
             chartsData.value = data.data.results.map((el) => el.y);
-            // 更新饼图数据
+            // 更新 pieChartOption 数据
             pieChartOption.value.series[0].data = xAxis.value.map((x, index) => ({
               name: x,
-              value: chartsData.value[index],
+              value: chartsData.value[index] ?? 0,  // 确保 chartsData.value 存在
+              itemStyle: {
+                color: getColorByCategory(x),  // 根据类别获取颜色
+              }
             }));
             setLoading(false);
           })
@@ -430,60 +448,7 @@
   const fetchData2 = async () => {
     loading.value = true;
     try {
-      // const response = {
-      //   status: 200,
-      //   message: "数据获取成功",
-      //   data: {
-      //     results: [
-      //       {
-      //         category: "annual_leave",
-      //         fields: [
-      //           { x: "$ Annual Leave - Base", y: 43369.89 },
-      //           { x: "$ Annual Leave Loading - Base", y: 6277.99725 },
-      //           { x: "$ Annual Leave Loading - PH", y: 1047.06 },
-      //           { x: "$ Annual Leave Loading - Sat", y: 1487.49 },
-      //           { x: "$ Annual Leave Loading - Sun", y: 3822.6 }
-      //         ]
-      //       },
-      //       {
-      //         category: "ord",
-      //         fields: [
-      //           { x: "$ ORD", y: 237463.438764 },
-      //           { x: "$ Afternoon", y: 0 },
-      //           { x: "$ Night", y: 10209.5275 },
-      //           { x: "$ SAT", y: 35874.27 },
-      //           { x: "$ SUN", y: 60380.46 }
-      //         ]
-      //       },
-      //       {
-      //         category: "overtime",
-      //         fields: [
-      //           { x: "$ OT - PH", y: 0 },
-      //           { x: "$ OT 1.5 (first 2 hours)", y: 4000.6556 },
-      //           { x: "$ OT 2.0 (after 2 hours)", y: 847.62 },
-      //           { x: "$ OT SUN", y: 0 },
-      //           { x: "$ Penalty - Broken Shift >12h Span", y: 22730.62 }
-      //         ]
-      //       },
-      //       {
-      //         category: "other_leave",
-      //         fields: [
-      //           { x: "$ Other Leave", y: 50466.63 },
-      //           { x: "$ PH", y: 30227.625 },
-      //           { x: "$ PHNW", y: 3207.66 }
-      //         ]
-      //       },
-      //       {
-      //         category: "sleepover",
-      //         fields: [
-      //           { x: "$ sleepover 1.5", y: 2808.78 },
-      //           { x: "$ sleepover 2.0", y: 1479.18 },
-      //           { x: "$ sleepover 2.5", y: 83.1 }
-      //         ]
-      //       }
-      //     ]
-      //   }
-      // };
+
       // 构建查询参数
       const params = {
         employee: selectedEmployee.value || '', // 员工编号
