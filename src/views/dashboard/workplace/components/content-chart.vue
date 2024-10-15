@@ -300,7 +300,7 @@
             show: true, // 显示数值
             position: 'top', // 数值显示在柱子顶部
             formatter: (params) => {
-              return `$${(params.value / 1000).toFixed(0)}k`; // 格式化显示为 "$344k" 等
+              return `$${(Number(params.value) / 1000).toFixed(0)}k`; // 格式化显示为 "$344k" 等
             },
             color: '#333', // 数值的颜色
             fontSize: 12, // 数值的字体大小
