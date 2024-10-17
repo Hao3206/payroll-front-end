@@ -72,6 +72,16 @@ const FORM: AppRouteRecordRaw = {
         roles: ['admin'],
       },
     },
+    {
+      path: 'category',
+      name: 'category',
+      component: () => import('@/views/form/category/index.vue'),
+      meta: {
+        locale: 'Category Setting',
+        requiresAuth: false,
+        roles: ['admin'],
+      },
+    },
   ],
 };
 

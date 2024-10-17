@@ -7,6 +7,7 @@ import configImageminPlugin from './plugin/imagemin';
 
 export default mergeConfig(
   {
+    ...baseConfig, // 继承 base 配置
     mode: 'production',
     plugins: [
       configCompressPlugin('gzip'),

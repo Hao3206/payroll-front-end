@@ -4,6 +4,7 @@ import baseConfig from './vite.config.base';
 
 export default mergeConfig(
   {
+    ...baseConfig, // 继承 base 配置
     mode: 'development',
     server: {
       open: true,

@@ -32,13 +32,16 @@
           <a-form-item label="Regulation Name">
             <a-input v-model="currentRegulation.name" />
           </a-form-item>
-          <a-form-item label="Article Number">
+          <a-form-item label="Clause">
             <a-input v-model="currentRegulation.article_number" />
           </a-form-item>
           <a-form-item label="Title">
             <a-input v-model="currentRegulation.title" />
           </a-form-item>
-          <a-form-item label="Content">
+          <a-form-item label="Model Application">
+            <a-input v-model="currentRegulation.model_application" />
+          </a-form-item>
+          <a-form-item label="Reference">
             <a-textarea v-model="currentRegulation.content" rows="4" />
           </a-form-item>
         </a-form>
@@ -59,6 +62,7 @@
     name: '',
     article_number: '',
     title: '',
+    model_application:'',
     content: ''
   });
   
@@ -77,7 +81,7 @@
   
   // 创建新的法规
   const createRegulation = () => {
-    currentRegulation.value = { id: '', name: '', article_number: '', title: '', content: '' };
+    currentRegulation.value = { id: '', name: '', article_number: '', title: '',model_application:'', content: '' };
     regulationModalVisible.value = true;
   };
   

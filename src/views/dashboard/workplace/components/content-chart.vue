@@ -64,7 +64,7 @@
       <a-row :gutter="16">
         <!-- 左侧柱状图 -->
         <a-col :span="12">
-          <Chart height="350px" :option="chartOption" />
+          <Chart style="width: 100%; height: 350px;" :option="chartOption" />
         </a-col>
         <!-- 右侧饼状图 -->
         <a-col :span="12">
@@ -128,9 +128,17 @@
                   }"
                 >
                   {{ record.x }}
+                  <!-- 每行类别后面添加一个小问号提示 -->
+                  <a-popover title="content">
+                    <a-button shape="circle" style="margin-left: 5px;">?</a-button>
+                    <template #content>
+                      {{ record.z }}
+                    </template>
+                  </a-popover>
                 </a-typography-paragraph>
               </template>
             </a-table-column> 
+
             <!-- 列2: 金额 -->
             <a-table-column title="金额" data-index="y">
               <template #cell="{ record }">
@@ -212,21 +220,31 @@
   // 柱状图配置
   const { chartOption } = useChartOption(() => {
     return {
+      title: {
+        text: 'Review Period',  // 添加标题
+        left: 'center',  // 将标题居中
+        top: '5%',  // 设置标题距离顶部的距离
+        textStyle: {
+          fontSize: 16,  // 设置标题字体大小
+          fontWeight: 'bold',  // 加粗标题
+          color: '#ff9800'  // 设置标题颜色
+        }
+      },
       grid: {
         left: '6%', // 增大左侧边距以避免纵坐标数值显示不全
-        right: '0',
+        right: '36',
         top: '15%', // 增大顶部边距以防止柱子顶部的数值显示不全
         bottom: '120',
       },
-      xAxis: {
+      yAxis: {
         type: 'category',
         offset: 2,
         data: xAxis.value,
         boundaryGap: true, // 将 boundaryGap 设置为 true 以适应柱状图
         axisLabel: {
-          color: '#4E5969',
-          rotate: 90, // 将 X 轴标签旋转 90 度以纵向显示
-        },
+          // color: '#4E5969',
+          rotate: 0, // 改为横向显示
+      },
         axisLine: {
           show: false,
         },
@@ -252,7 +270,7 @@
           },
         },
       },
-      yAxis: {
+      xAxis: {
         type: 'value',
         axisLine: {
           show: false,
@@ -294,15 +312,15 @@
           type: 'bar', // 将类型修改为 'bar' 以显示柱状图
           barWidth: '60%', // 设置柱子的宽度
           itemStyle: {
-            color: '#4080FF', // 设置柱子的颜色为淡蓝色
+            color: '#ff9800', // 设置柱子的颜色为淡蓝色
           },
           label: {
             show: true, // 显示数值
-            position: 'top', // 数值显示在柱子顶部
+            position: 'right', // 数值显示在柱子顶部
             formatter: (params) => {
               return `$${(Number(params.value) / 1000).toFixed(0)}k`; // 格式化显示为 "$344k" 等
             },
-            color: '#333', // 数值的颜色
+            color: '#ff9800', // 数值的颜色
             fontSize: 12, // 数值的字体大小
             distance: 10, // 数值与柱顶的距离，增大以避免被遮挡
           },
@@ -484,6 +502,7 @@
   onMounted(() => {
     fetchData();
     fetchData2();
+    console.log('检查 chartOption',chartOption.value);  // 检查 chartOption
   });
 </script>
 
