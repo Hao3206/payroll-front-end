@@ -355,10 +355,10 @@
       formatter: '{a} <br/>{b} : {c} ({d}%)',
     },
     legend: {
-      top: '5%',
+      top: '0%',  // 调整这个值，增大数值让图例离饼图更远
       left: 'center',
       textStyle: {
-        color: '#333333'  // 适当暗淡的字体颜色
+        color: '1'  // 适当暗淡的字体颜色
       }
     },
     series: [
@@ -385,8 +385,10 @@
         label: {
           formatter: '{d}%',  // 标签显示百分比
           fontSize: 14,
-          color: '#4E5969',
+          color: '#4E5999',
+          position: 'outside',  // 将标签放在外部s
         },
+        
         emphasis: {
           itemStyle: {
             shadowBlur: 10,
