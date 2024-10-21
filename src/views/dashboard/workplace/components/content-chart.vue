@@ -80,7 +80,7 @@
       style="width: 50%; margin-top: 20px;"
     >
       <template #title>
-        列表内容
+        Entitlements by category
       </template>
       <!-- <template #extra>
         <a-link>{{ $t('workplace.viewMore') }}</a-link>
@@ -120,7 +120,7 @@
           >
           <template #columns>
             <!-- 列1: 类别 -->
-            <a-table-column title="类别" data-index="x">
+            <a-table-column title="category" data-index="x">
               <template #cell="{ record }">
                 <a-typography-paragraph
                   :ellipsis="{
@@ -129,7 +129,7 @@
                 >
                   {{ record.x }}
                   <!-- 每行类别后面添加一个小问号提示 -->
-                  <a-popover title="content">
+                  <a-popover title="Clause Reference">
                     <a-button shape="circle" style="margin-left: 5px;">?</a-button>
                     <template #content>
                       {{ record.z }}
@@ -140,7 +140,7 @@
             </a-table-column> 
 
             <!-- 列2: 金额 -->
-            <a-table-column title="金额" data-index="y">
+            <a-table-column title="Entitlement $" data-index="y">
               <template #cell="{ record }">
                 <a-typography-paragraph>
                   {{ record.y.toFixed(2) }}
