@@ -61,6 +61,10 @@
     <a-modal
       v-model:visible="isModalVisible"
       title="Rule Details"
+      :width="800"
+      :centered="true"
+      :mask-closable="true"
+      :closable="true"
       @ok="handleOk"
       @cancel="handleCancel"
     >
@@ -86,8 +90,8 @@
           <strong>Logic:</strong>
           <a-textarea
             v-model="selectedRule.logic"
-            :rows="20"
-            :style="{ height: '300px' }"
+            :rows="10"
+            :style="{ height: '200px' }"
           />
         </div>
         <div
@@ -261,6 +265,8 @@
 
   .rule-details {
     line-height: 1.5;
+    max-height: 60vh;
+    overflow-y: auto;
   }
 
   .rule-details div {

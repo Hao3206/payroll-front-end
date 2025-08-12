@@ -6,8 +6,8 @@
     <a-select
       v-model="selectedIndustry"
       placeholder="Select Industry"
-      @change="handleIndustryChange"
       style="width: 200px; margin-bottom: 20px"
+      @change="handleIndustryChange"
     >
       <a-option
         v-for="industry in industries"
@@ -55,11 +55,11 @@
           :loading="loading"
           :title="item.name"
           :description="item.category"
-          :expiresText="item.priority"
+          :expires-text="item.priority"
           :default-value="selectedRules.includes(item.id)"
           :tag-text="$t('cardList.preset.tag')"
-          @cardClick="handleCardClick(item)"
-          @switchClick="handleSwitchClick(item)"
+          @card-click="handleCardClick(item)"
+          @switch-click="handleSwitchClick(item)"
         >
           <template #skeleton>
             <a-skeleton :animation="true">
@@ -73,9 +73,12 @@
     <a-modal
       v-model:visible="isModalVisible"
       title="Rule Details"
+      :width="1000"
+      :centered="true"
+      :mask-closable="true"
+      :closable="true"
       @ok="handleOk"
       @cancel="handleCancel"
-      fullscreen
     >
       <div class="rule-details">
         <div v-if="selectedRule.id !== 0">
@@ -198,13 +201,31 @@
           readonly
         /> -->
 
-
         <div>
-          <strong>Logic:</strong>
+          <div style="display: flex; align-items: center; margin-bottom: 8px">
+            <strong>Logic:</strong>
+            <a-button
+              type="primary"
+              size="small"
+              style="margin-left: 10px"
+              @click="openCopilotModal"
+            >
+              Rule Copilot
+            </a-button>
+            <a-button
+              type="primary"
+              status="success"
+              size="small"
+              style="margin-left: 10px"
+              @click="openRuleGeneratorModal"
+            >
+              AI Rule Generator
+            </a-button>
+          </div>
           <a-textarea
             v-model="selectedRule.logic"
-            :rows="30"
-            style="height: 800px"
+            :rows="15"
+            style="height: 400px"
           />
         </div>
         <div
@@ -215,14 +236,107 @@
       <div class="modal-footer">
         <a-space>
           <a-button
+            v-if="selectedRule.id !== 0"
             type="primary"
             danger
             @click="handleDelete(selectedRule.id)"
-            v-if="selectedRule.id !== 0"
           >
             Delete
           </a-button>
         </a-space>
+      </div>
+    </a-modal>
+
+    <!-- Rule Copilot Modal -->
+    <a-modal
+      v-model:visible="isCopilotModalVisible"
+      title="Australian Payroll Assistant - AI Copilot"
+      :width="800"
+      :centered="true"
+      :mask-closable="true"
+      :closable="true"
+      @ok="handleCopilotOk"
+      @cancel="handleCopilotCancel"
+    >
+      <div class="copilot-container">
+        <div ref="chatMessagesRef" class="chat-messages">
+          <div
+            v-for="(message, index) in chatMessages"
+            :key="index"
+            :class="['message', message.role]"
+          >
+            <div class="message-content">
+              <div class="message-header">
+                <strong>{{
+                  message.role === 'user' ? 'You' : 'Payroll Assistant'
+                }}</strong>
+                <span class="message-time">{{ message.timestamp }}</span>
+              </div>
+              <div class="message-text">{{ message.content }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chat-input">
+          <a-textarea
+            v-model="userInput"
+            placeholder="Ask about Australian payroll rules, regulations, calculations, or any payroll-related questions..."
+            :rows="3"
+            @keydown.enter.ctrl="sendMessage"
+          />
+          <div class="input-actions">
+            <a-button type="primary" :loading="isLoading" @click="sendMessage">
+              Send
+            </a-button>
+            <a-button @click="clearChat"> Clear Chat </a-button>
+          </div>
+        </div>
+      </div>
+    </a-modal>
+
+    <!-- AI Rule Generator Modal -->
+    <a-modal
+      v-model:visible="isRuleGeneratorModalVisible"
+      title="AI Rule Generator"
+      :width="800"
+      :centered="true"
+      :mask-closable="true"
+      :closable="true"
+      @ok="handleRuleGeneratorOk"
+      @cancel="handleRuleGeneratorCancel"
+    >
+      <div class="rule-generator-container">
+        <div class="generator-description">
+          <p>Please describe the rule you need, and AI will automatically generate rule data in the correct format:</p>
+          <ul>
+            <li>Basic Salary Calculation Rules</li>
+            <li>Overtime Pay Calculation Rules</li>
+            <li>Bonus Calculation Rules</li>
+            <li>Allowance Calculation Rules</li>
+            <li>Tax Processing Rules</li>
+          </ul>
+        </div>
+        
+        <div class="requirement-input">
+          <a-textarea
+            v-model="ruleRequirement"
+            placeholder="Example: Need to set up Australian employee basic salary calculation rules, including basic salary, superannuation and tax deductions"
+            :rows="4"
+          />
+        </div>
+        
+        <div class="generator-actions">
+          <a-button 
+            type="primary" 
+            :loading="isGenerating" 
+            @click="generateRule"
+          >
+            Generate Rule
+          </a-button>
+          <a-button @click="clearRequirement">
+            Clear
+          </a-button>
+        </div>
       </div>
     </a-modal>
   </div>
@@ -254,7 +368,7 @@
     try {
       const response = await axios.get(`${baseUrl}/api/regulations/`);
       if (response.status === 200) {
-        console.log('Regulations data:', response.data);  // 添加这个 log
+        console.log('Regulations data:', response.data); // 添加这个 log
         regulations.value = response.data;
       } else {
         console.error('Failed to fetch regulations');
@@ -263,8 +377,24 @@
       console.error('Error fetching regulations:', error);
     }
   }
-  
+
   const isModalVisible = ref(false);
+  const isCopilotModalVisible = ref(false);
+  const isRuleGeneratorModalVisible = ref(false);
+  const userInput = ref('');
+  const isLoading = ref(false);
+  const isGenerating = ref(false);
+  const ruleRequirement = ref('');
+  const generatedRule = ref<any>(null);
+  const chatMessages = ref<
+    Array<{
+      role: 'user' | 'assistant';
+      content: string;
+      timestamp: string;
+    }>
+  >([]);
+  const chatMessagesRef = ref<HTMLElement>();
+
   const selectedRule = ref<RuleRecord>({
     id: 0,
     name: '',
@@ -282,16 +412,18 @@
   });
   // 处理法规改变时的逻辑
   function handleRegulationChange(value: string | number) {
-      selectedRegulationId.value = value;
-      const selectedRegulation = regulations.value.find((reg) => reg.id === value);
+    selectedRegulationId.value = value;
+    const selectedRegulation = regulations.value.find(
+      (reg) => reg.id === value
+    );
 
-      if (selectedRegulation) {
-        // 自动填充法规内容
-        selectedRule.value.regulation_content = selectedRegulation.content;
-      } else {
-        selectedRule.value.regulation_content = '';
-      }
+    if (selectedRegulation) {
+      // 自动填充法规内容
+      selectedRule.value.regulation_content = selectedRegulation.content;
+    } else {
+      selectedRule.value.regulation_content = '';
     }
+  }
   const selectedRuleId = computed({
     get: () => selectedRule.value.id.toString(),
     set: (value) => {
@@ -366,9 +498,7 @@
   async function fetchRules2() {
     const response = await axios.get(`${baseUrl}/api/rules`);
     if (response.status === 200) {
-      const sortedData = response.data.sort(
-        (a, b) => a.priority - b.priority
-      );
+      const sortedData = response.data.sort((a, b) => a.priority - b.priority);
       console.log(sortedData);
       renderData.value = sortedData;
     } else {
@@ -442,7 +572,7 @@
       output_column: [],
       logic: '',
       enabled: true,
-      regulation_content: '' 
+      regulation_content: '',
     };
     isModalVisible.value = true;
   }
@@ -514,16 +644,13 @@
 
   async function handleDelete(id: number) {
     try {
-      const response = await axios.delete(
-        `${baseUrl}/api/rules/${id}/delete`,
-        {
-          headers: {
-            'accept': 'application/json',
-            'X-CSRFToken':
-              'k6K6burb3NNevAJProjcDgMmkNltTvW2dawFNx26X0OK4L9DFlZrcbgxGBTwEE06',
-          },
-        }
-      );
+      const response = await axios.delete(`${baseUrl}/api/rules/${id}/delete`, {
+        headers: {
+          'accept': 'application/json',
+          'X-CSRFToken':
+            'k6K6burb3NNevAJProjcDgMmkNltTvW2dawFNx26X0OK4L9DFlZrcbgxGBTwEE06',
+        },
+      });
       if (response.status === 200) {
         console.log('Delete response:', response.data);
         await fetchRules(); // Fetch the updated rules list after deletion
@@ -539,6 +666,196 @@
 
   function handleCancel() {
     isModalVisible.value = false;
+  }
+
+  // Copilot related functions
+  function addMessage(role: 'user' | 'assistant', content: string) {
+    // 强制确保 chatMessages.value 是一个数组
+    if (!Array.isArray(chatMessages.value)) {
+      chatMessages.value = [];
+    }
+    
+    const newMessage = {
+      role,
+      content,
+      timestamp: new Date().toLocaleTimeString(),
+    };
+    
+    chatMessages.value.push(newMessage);
+    
+    // Scroll to bottom after message is added
+    setTimeout(() => {
+      if (chatMessagesRef.value) {
+        chatMessagesRef.value.scrollTop = chatMessagesRef.value.scrollHeight;
+      }
+    }, 100);
+  }
+
+  function openCopilotModal() {
+    isCopilotModalVisible.value = true;
+    // Add initial system message
+    if (chatMessages.value.length === 0) {
+      addMessage(
+        'assistant',
+        `Hello! I'm your Australian Payroll Assistant. I can help you with:
+
+• Australian payroll rules and regulations
+• Salary calculation methods and formulas
+• Tax withholding and superannuation calculations
+• Overtime and penalty rate calculations
+• Leave entitlements and calculations
+• Payroll compliance and best practices
+• Fair Work Act requirements
+• ATO guidelines and requirements
+
+Current rule context:
+- Rule Name: ${selectedRule.value.name || 'New Rule'}
+- Category: ${selectedRule.value.category || 'Not Set'}
+- Regulation Content: ${selectedRule.value.regulation_content || 'Not Set'}
+
+How can I assist you today?`
+      );
+    }
+  }
+
+  async function sendMessage() {
+    if (!userInput.value.trim() || isLoading.value) return;
+
+    const userMessage = userInput.value.trim();
+    addMessage('user', userMessage);
+    userInput.value = '';
+    isLoading.value = true;
+
+    try {
+      // Call DeepSeek Help API
+      const response = await axios.post(
+        `${baseUrl}deepseek/help`,
+        {
+          message: userMessage,
+        },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+
+      console.log('Full response:', response);
+      
+      // 检查响应是否成功（根据你提供的数据结构）
+      if (response && response.data && response.data.success === true) {
+        // 根据你提供的响应结构，直接获取 message
+        const assistantMessage = response.data.message || 'Sorry, I cannot process your request. Please try again.';
+        console.log('Assistant message:', assistantMessage);
+        addMessage('assistant', assistantMessage);
+      } else {
+        console.log('Response not successful:', response);
+        addMessage(
+          'assistant',
+          'Sorry, an error occurred while processing your request. Please try again.'
+        );
+      }
+    } catch (error) {
+      console.error('DeepSeek API error:', error);
+      addMessage(
+        'assistant',
+        "Sorry, I'm having trouble connecting to my services right now. Please try again later."
+      );
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  function clearChat() {
+    chatMessages.value = [];
+  }
+
+  function handleCopilotOk() {
+    isCopilotModalVisible.value = false;
+  }
+
+  function handleCopilotCancel() {
+    isCopilotModalVisible.value = false;
+  }
+
+  // Rule Generator related functions
+  function openRuleGeneratorModal() {
+    isRuleGeneratorModalVisible.value = true;
+    ruleRequirement.value = '';
+    generatedRule.value = null;
+  }
+
+  async function generateRule() {
+    if (!ruleRequirement.value.trim() || isGenerating.value) return;
+
+    isGenerating.value = true;
+
+    try {
+      const response = await axios.post(
+        `${baseUrl}deepseek/generate-rule`,
+        {
+          requirement: ruleRequirement.value.trim(),
+        },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+
+      if (response && response.data && response.data.success === true) {
+        generatedRule.value = response.data.rule_data;
+        console.log('Generated rule:', generatedRule.value);
+        
+        // 直接将生成的规则数据填充到表单中
+        selectedRule.value = {
+          ...selectedRule.value,
+          name: generatedRule.value.name || selectedRule.value.name,
+          category: generatedRule.value.category || selectedRule.value.category,
+          comment: generatedRule.value.comment || selectedRule.value.comment,
+          description: generatedRule.value.description || selectedRule.value.description,
+          trigger_condition: generatedRule.value.trigger_condition || selectedRule.value.trigger_condition,
+          required_columns: generatedRule.value.required_columns || selectedRule.value.required_columns,
+          parameters: generatedRule.value.parameters ? JSON.stringify(generatedRule.value.parameters) : selectedRule.value.parameters,
+          priority: generatedRule.value.priority?.toString() || selectedRule.value.priority,
+          output_column: generatedRule.value.output_column || selectedRule.value.output_column,
+          logic: generatedRule.value.logic || selectedRule.value.logic,
+          enabled: generatedRule.value.enabled !== undefined ? generatedRule.value.enabled : selectedRule.value.enabled,
+          regulation_content: generatedRule.value.regulation_content || selectedRule.value.regulation_content,
+        };
+        
+        // 关闭弹窗
+        isRuleGeneratorModalVisible.value = false;
+        
+        // 清空输入和生成的规则
+        ruleRequirement.value = '';
+        generatedRule.value = null;
+        
+        alert('Rule generated and applied successfully!');
+      } else {
+        console.error('Failed to generate rule:', response);
+        alert('Rule generation failed, please try again.');
+      }
+    } catch (error) {
+      console.error('Rule generation error:', error);
+      alert('An error occurred while generating the rule, please try again.');
+    } finally {
+      isGenerating.value = false;
+    }
+  }
+
+  function clearRequirement() {
+    ruleRequirement.value = '';
+    generatedRule.value = null;
+  }
+
+  function handleRuleGeneratorOk() {
+    // 直接关闭弹窗，规则已经在生成时自动填充
+    isRuleGeneratorModalVisible.value = false;
+  }
+
+  function handleRuleGeneratorCancel() {
+    isRuleGeneratorModalVisible.value = false;
   }
 
   function addRequiredColumn() {
@@ -622,6 +939,8 @@
 
   .rule-details {
     line-height: 1.5;
+    max-height: 70vh;
+    overflow-y: auto;
   }
 
   .rule-details div {
@@ -644,5 +963,143 @@
   .rule-name {
     font-size: 18px; /* Increased font size for better visibility */
     font-weight: bold;
+  }
+
+  /* Copilot Modal Styles */
+  .copilot-container {
+    display: flex;
+    flex-direction: column;
+    height: 500px;
+  }
+
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    max-height: 350px;
+  }
+
+  .message {
+    margin-bottom: 15px;
+    display: flex;
+  }
+
+  .message.user {
+    justify-content: flex-end;
+  }
+
+  .message.assistant {
+    justify-content: flex-start;
+  }
+
+  .message-content {
+    max-width: 80%;
+    padding: 10px 15px;
+    border-radius: 12px;
+    word-wrap: break-word;
+  }
+
+  .message.user .message-content {
+    background: #1890ff;
+    color: white;
+  }
+
+  .message.assistant .message-content {
+    background: white;
+    border: 1px solid #e8e8e8;
+    color: #333;
+  }
+
+  .message-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+    font-size: 12px;
+  }
+
+  .message-time {
+    opacity: 0.7;
+    font-size: 11px;
+  }
+
+  .message-text {
+    line-height: 1.4;
+    white-space: pre-wrap;
+  }
+
+  .chat-input {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .input-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+
+  /* Rule Generator Styles */
+  .rule-generator-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .generator-description {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 8px;
+    border-left: 4px solid #1890ff;
+  }
+
+  .generator-description p {
+    margin: 0 0 10px 0;
+    font-weight: 500;
+  }
+
+  .generator-description ul {
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  .generator-description li {
+    margin-bottom: 5px;
+    color: #666;
+  }
+
+  .requirement-input {
+    margin-bottom: 10px;
+  }
+
+  .generator-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-start;
+  }
+
+  .generated-rule-preview {
+    background: #f0f8ff;
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px solid #d6e4ff;
+  }
+
+  .generated-rule-preview h4 {
+    margin: 0 0 15px 0;
+    color: #1890ff;
+  }
+
+  .rule-preview-content p {
+    margin: 5px 0;
+    line-height: 1.5;
+  }
+
+  .rule-preview-content strong {
+    color: #333;
   }
 </style>

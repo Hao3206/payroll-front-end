@@ -13,7 +13,11 @@ const router = createRouter({
   routes: [
     {
       path: '/',
-      redirect: 'login',
+      name: 'landing',
+      component: () => import('@/views/landing/index.vue'),
+      meta: {
+        requiresAuth: false,
+      },
     },
     {
       path: '/login',
